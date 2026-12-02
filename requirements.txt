@@ -1,0 +1,9 @@
+numpy
+pandas
+scipy
+scikit-learn
+lightgbm
+torch
+sentence-transformers
+transformers
+pillow
