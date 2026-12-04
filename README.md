@@ -17,15 +17,15 @@ Kaggle 팀명: **H_sjun** (함성준, 20221782, 1인 팀)
    - 상품명 유사도, 같은 브랜드, 같은 시기 인기 상품
 2. **재정렬**: 후보마다 각 모델의 점수와 시간·브랜드·카테고리·가격 특징을 모아
    LightGBM(LambdaRank)으로 순서를 다시 매기고 상위 20개를 제출합니다.
-   - GPU에서 학습한 그래프 기반 멀티모달 모델(FREEDOM 방식) 4개의 점수도 특징으로 넣었습니다.
+   - GPU에서 학습한 그래프 기반 멀티모달 모델(FREEDOM 방식) 7개의 점수도 특징으로 넣었습니다.
 
 ## 폴더 구성
 
 | 폴더 | 내용 |
 |---|---|
-| `src/` | 최종 제출(v5)에 쓴 코드 |
+| `src/` | 최종 제출(v6)에 쓴 코드 |
 | `notebooks/` | GPU에서 돌린 신경망 모델 노트북 (Colab, Kaggle) |
-| `experiments/` | 시도했지만 최종에 쓰지 않은 실험과 이전 버전(v1~v4) 코드 |
+| `experiments/` | 시도했지만 최종에 쓰지 않은 실험과 이전 버전(v1~v5) 코드 |
 
 ## 실행 환경
 
@@ -49,13 +49,13 @@ Kaggle 팀명: **H_sjun** (함성준, 20221782, 1인 팀)
 | 7 | `python src/cease.py val 500 10` / `... test 500 10` | `ceaseB_*.npz` (EASE + 텍스트) |
 | 8 | `python src/ceaseI.py val 500 10,10` / `... test 500 10,10` | `ceaseIB_*.npz` (EASE + 텍스트 + 이미지) |
 | 9 | `python src/feats4.py val` / `python src/feats4.py test` | 후보와 특징 (`F4_*.raw`, `UI4_*.npy`) |
-| 10 | `python src/make_bundle.py` | `bundle.npz` (GPU 노트북 입력) |
-| 11 | `notebooks/freedom_colab.ipynb`, `notebooks/freedom_kaggle.ipynb` 를 GPU에서 실행 | `freedom_out.npz`, `freedom2_*.npz` (신경망 임베딩) |
-| 12 | `python src/rank6.py final 120` | `rank6_s*.txt` (재정렬 모델 4개) |
-| 13 | `mkdir -p outputs && python src/predict6.py outputs/submission_v5.csv` | 최종 제출 파일 |
+| 10 | `python src/make_bundle.py` → `python src/make_graphs.py` | `bundle.npz`, `graphs.npz` (GPU 노트북 입력) |
+| 11 | `notebooks/` 의 노트북 3개를 GPU에서 실행 (`freedom_colab.ipynb`, `freedom_kaggle.ipynb`, `freedom_kaggle3.ipynb`) | `freedom_out.npz`, `freedom2_*.npz`, `freedom3_*.npz` (신경망 임베딩 7개) |
+| 12 | `python src/rank7.py final 120` | `rank7_s*.txt` (재정렬 모델 4개) |
+| 13 | `mkdir -p outputs && python src/predict7.py outputs/submission_v6.csv` | 최종 제출 파일 |
 
 `val` 은 검증용(유저별 20%를 뺀 데이터로 학습), `test` 는 제출용(train 전체로 학습)입니다.
-`python src/rank6.py eval 300` 을 실행하면 유저의 80%로 학습하고 20%로 검증 점수를 봅니다.
+`python src/rank7.py eval 300` 을 실행하면 유저의 80%로 학습하고 20%로 검증 점수를 봅니다.
 
 ## 핵심 설정
 
@@ -81,7 +81,7 @@ Kaggle 팀명: **H_sjun** (함성준, 20221782, 1인 팀)
 | 아이템 KNN | 0.0430 |
 | EASE | 0.0436 |
 | SVD | 0.0445 |
-| FREEDOM (GPU, 4개 모델) | 0.0320~0.0493 |
+| FREEDOM (GPU, 7개 모델) | 0.0320~0.0510 |
 | EASE + 텍스트 | 0.0552 |
 | EASE + 텍스트 + 이미지 | 0.0560 |
 
@@ -94,6 +94,8 @@ Kaggle 팀명: **H_sjun** (함성준, 20221782, 1인 팀)
 | EASE에 문장 임베딩 추가 | 0.0544~0.0546 (원래 0.0552) | `cease2.py` |
 | EASE에 브랜드 / 판매 시기 / 카테고리 추가 | 0.0516 / 0.0550 / 0.0522 | `cease3.py` |
 | 리뷰 본문 프로필 매칭 | 0.0042 | `review.py` |
+| 유저 기반 협업 필터링 | 0.018~0.031 (아이템 기반 0.043) | `uknn.py` |
+| EASE의 텍스트에 상품 특징 문구 추가 | 0.0536 (원래 0.0552) | `richtext.py` |
 | 내용이 비슷한 상품끼리 점수 스무딩 | EASE 0.0427→0.0467, 텍스트 EASE 0.0549→0.050 | `smooth.py` |
 | 유저별 점수를 상품 내용에 회귀 | 텍스트 EASE 0.0549→0.0526 | `hat.py` |
 | 내용 기반 오토인코더 (CPU) | 0.040, 학습 불안정 | `dae.py` |
@@ -106,7 +108,8 @@ Kaggle 팀명: **H_sjun** (함성준, 20221782, 1인 팀)
 | v2 | EASE+텍스트, 상품명 유사도, SVD, 재정렬 규제 강화 | 0.0652 | 0.07033 |
 | v3 | 이미지·문장 임베딩 특징, 내용 기반 학습 SVD | 0.0663 | 0.07084 |
 | v4 | FREEDOM 점수 1개 | 0.0684 | 0.07179 |
-| v5 | FREEDOM 점수 4개, 전체 유저 학습, seed 4개 평균 | (떼어 둔 유저 없음) | 보고서 참조 |
+| v5 | FREEDOM 점수 4개, 전체 유저 학습, seed 4개 평균 | (떼어 둔 유저 없음) | 0.07293 |
+| v6 | 상품 그래프를 바꾼 FREEDOM 3개 추가 (총 7개) | (떼어 둔 유저 없음) | 0.07302 |
 
 ## 참고
 
